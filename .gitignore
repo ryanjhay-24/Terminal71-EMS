@@ -13,6 +13,9 @@ target/
 *.iml
 *.ipr
 
+###api###
+.env
+
 ### Firebase ###
 *.json
 
