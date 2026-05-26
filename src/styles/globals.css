@@ -1,6 +1,10 @@
 ﻿@import "./variables.css";
 @import "./theme.css";
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 *,
 *::before,
 *::after {
@@ -10,4 +14,26 @@
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  background-color: #09090b;
+  color: #fafafa;
+}
+
+:root {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --border: #27272a;
+}
+
+.bg-background {
+  background-color: var(--background);
+}
+.text-foreground {
+  color: var(--foreground);
+}
+.bg-card {
+  background-color: var(--card);
+}
+.border-border {
+  border-color: var(--border);
 }

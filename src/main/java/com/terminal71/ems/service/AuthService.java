@@ -5,6 +5,7 @@ import com.terminal71.ems.config.security.JWTProvider;
 import com.terminal71.ems.dto.AuthResponse;
 import com.terminal71.ems.dto.LoginRequest;
 import com.terminal71.ems.dto.RegisterRequest;
+import com.terminal71.ems.service.UserService.AuthProfileSnapshot;
 import com.terminal71.ems.exception.RecordNotFoundException;
 import com.google.cloud.firestore.Firestore;
 import com.google.firebase.cloud.FirestoreClient;
@@ -25,6 +26,9 @@ public class AuthService {
 
     @Autowired
     private JWTProvider jwtProvider;
+
+    @Autowired
+    private UserService userService;
 
     private static final String USERS_COLLECTION = "users";
     
@@ -56,7 +60,8 @@ public class AuthService {
         Map<String, Object> userProfile = new HashMap<>();
         userProfile.put("uid", uid);
         userProfile.put("email", email);
-        userProfile.put("name", name);
+        String displayName = (name != null && !name.isBlank()) ? name : request.getName();
+        userProfile.put("name", displayName);
         userProfile.put("department", request.getDepartment());
         userProfile.put("rank", "Trainee"); // Default initial ranking
         userProfile.put("totalStars", 0);   // Base reward starting balance
@@ -76,7 +81,14 @@ public class AuthService {
         // Dispatch a local cryptographic JWT mapped with designated claims
         String applicationJwt = jwtProvider.generateToken(email, uid, toRoleList(assignedRole));
 
-        return new AuthResponse(applicationJwt, uid, email, assignedRole);
+        return new AuthResponse(
+                applicationJwt, uid, email, assignedRole,
+                displayName,
+                request.getDepartment(),
+                "Trainee",
+                0L,
+                "PENDING_VERIFICATION"
+        );
     }
 
     public AuthResponse loginUser(LoginRequest request) throws Exception {
@@ -84,7 +96,7 @@ public class AuthService {
         
         boolean isValid = tokenVerifier.verifyToken(request.getFirebaseToken(), firebaseClaims);
         if (!isValid) {
-            throw new IllegalArgumentException("Authentication challenge failed.");
+            throw new IllegalArgumentException("Invalid or expired Firebase ID token.");
         }
 
         String uid = (String) firebaseClaims.get("uid");
@@ -95,12 +107,20 @@ public class AuthService {
             throw new RecordNotFoundException("No internal user profile synced. Please register first.");
         }
 
-        String email = documentSnapshot.getString("email");
-        String role = documentSnapshot.getString("role");
+        AuthProfileSnapshot profile = userService.getProfileSnapshot(uid);
+        String applicationJwt = jwtProvider.generateToken(profile.email(), uid, toRoleList(profile.role()));
 
-        String applicationJwt = jwtProvider.generateToken(email, uid, toRoleList(role));
-
-        return new AuthResponse(applicationJwt, uid, email, role);
+        return new AuthResponse(
+                applicationJwt,
+                uid,
+                profile.email(),
+                profile.role(),
+                profile.name(),
+                profile.department(),
+                profile.rank(),
+                profile.totalStars(),
+                profile.accountStatus()
+        );
     }
     
     public void sendOtpEmail(String email) {

@@ -5,6 +5,6 @@ import lombok.Data;
 @Data
 public class RegisterRequest {
     private String firebaseToken;
+    private String name;
     private String department;
-    // Additional initial setup metadata requested during registration
 }

@@ -10,4 +10,9 @@ public class AuthResponse {
     private String uid;
     private String email;
     private String role;
+    private String name;
+    private String department;
+    private String rank;
+    private Long totalStars;
+    private String accountStatus;
 }

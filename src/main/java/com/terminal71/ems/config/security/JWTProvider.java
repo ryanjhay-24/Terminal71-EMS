@@ -51,6 +51,15 @@ public class JWTProvider {
                 .getSubject();
     }
 
+    public String getUserIdFromToken(String token) {
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .get("userId", String.class);
+    }
+
     @SuppressWarnings("unchecked")
     public List<String> getRolesFromToken(String token) {
         return Jwts.parser()
